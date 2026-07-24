@@ -1,0 +1,79 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{% block content %}
+
+<nav class="ap-breadcrumb">
+  <a href="{% url 'admin:index' %}">Dashboard</a>
+  <span class="sep">›</span>
+  <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  <span class="sep">›</span>
+  <a href="{% url opts|admin_urlname:'change' object.pk %}">{{ object }}</a>
+  <span class="sep">›</span>
+  <span class="current">Delete</span>
+</nav>
+
+<div class="ap-page-header">
+  <h1 class="ap-page-title">Delete {{ opts.verbose_name }}</h1>
+</div>
+
+<div class="ap-card" style="max-width:640px;">
+  <div class="ap-card-body">
+    <div style="display:flex;gap:1rem;align-items:flex-start;margin-bottom:1.5rem;">
+      <div style="width:52px;height:52px;border-radius:12px;background:rgba(239,68,68,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg width="26" height="26" fill="none" stroke="var(--ap-danger)" viewBox="0 0 24 24" stroke-width="1.8">
+          <path d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+      </div>
+      <div>
+        <h3 style="font-size:1rem;font-weight:700;color:var(--ap-text);margin:0 0 0.4rem;">Are you absolutely sure?</h3>
+        <p style="font-size:0.875rem;color:var(--ap-muted);margin:0;">
+          {% blocktrans with escaped_object=object %}
+            You are about to delete the {{ opts.verbose_name }} "<strong>{{ escaped_object }}</strong>". This action is permanent and cannot be undone.
+          {% endblocktrans %}
+        </p>
+      </div>
+    </div>
+
+    {% if deleted_objects %}
+    <div class="ap-form-section">
+      <h4 style="font-size:0.82rem;font-weight:700;color:var(--ap-muted);text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.75rem;">
+        Objects that will also be deleted:
+      </h4>
+      <div style="background:rgba(239,68,68,0.05);border:1px solid rgba(239,68,68,0.15);border-radius:8px;padding:1rem;font-size:0.835rem;">
+        {% include "admin/includes/object_delete_summary.html" %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if protected %}
+    <div class="django-message warning" style="margin-bottom:1rem;flex-direction:column;align-items:flex-start;gap:0.375rem;">
+      <strong>Cannot delete — protected dependencies:</strong>
+      <ul style="margin:0;padding-left:1.25rem;">
+        {% for obj in protected %}<li>{{ obj }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <div style="padding:1rem 1.25rem;border-top:1px solid var(--ap-border);display:flex;gap:0.625rem;justify-content:flex-end;">
+    <a href="{% url opts|admin_urlname:'change' object.pk %}" class="btn btn-secondary">Cancel</a>
+    {% if not protected %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="post" value="yes">
+      {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
+      {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
+      <button type="submit" class="btn btn-danger">
+        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+          <path d="M3 6h18M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6M10 6V4h4v2"/>
+        </svg>
+        Yes, delete
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

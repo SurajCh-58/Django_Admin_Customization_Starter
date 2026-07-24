@@ -1,0 +1,41 @@
+{% load i18n %}
+
+{% if cl.search_fields %}
+<div style="margin-bottom:1rem;">
+  <form id="changelist-search" method="get"
+        style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+
+    <div style="position:relative;flex:1;min-width:240px;max-width:380px;">
+      <svg style="position:absolute;left:0.75rem;top:50%;transform:translateY(-50%);color:var(--ap-muted);pointer-events:none;"
+           width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input id="searchbar"
+             name="{{ search_var }}"
+             value="{{ cl.query }}"
+             class="ap-input"
+             style="height:38px;padding-left:2.25rem;"
+             type="search"
+             placeholder="{% blocktrans with search_fields_string=cl.search_fields_string %}Search {% endblocktrans %}{{ cl.opts.verbose_name_plural }}…">
+    </div>
+
+    <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+
+    {% if cl.query %}
+    <a href="?" class="btn btn-ghost btn-sm">
+      <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+        <path d="M18 6L6 18M6 6l12 12"/>
+      </svg>
+      Clear
+    </a>
+    {% endif %}
+
+    {% for pair in cl.params.items %}
+    {% if pair.0 != search_var %}
+    <input type="hidden" name="{{ pair.0 }}" value="{{ pair.1 }}">
+    {% endif %}
+    {% endfor %}
+
+  </form>
+</div>
+{% endif %}

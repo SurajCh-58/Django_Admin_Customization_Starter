@@ -1,0 +1,364 @@
+{% extends "admin/base.html" %}
+{% load i18n static %}
+
+{# ═══ HEAD BLOCKS ══════════════════════════════════════════════════════════ #}
+
+{% block title %}{{ title }} | {{ site_title|default:_('AdminPanel') }}{% endblock %}
+
+{% block stylesheet %}{% endblock %}
+{% block dark-mode-vars %}{% endblock %}
+{% block responsive %}
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% endblock %}
+
+{% block extrastyle %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/output.css' %}">
+{% endblock %}
+
+{% block extrahead %}
+<script>
+  (function(){
+    var t = localStorage.getItem('adminpanel-theme') || 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+{% endblock %}
+
+{# ═══ SUPPRESS DEFAULT ADMIN CHROME ════════════════════════════════════════ #}
+{% block branding %}{% endblock %}
+{% block usertools %}{% endblock %}
+{% block nav-global %}{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block messages %}{% endblock %}
+{% block content_title %}{% endblock %}
+
+{# ═══ BODY CLASS ════════════════════════════════════════════════════════════ #}
+{% block bodyclass %}{% endblock %}
+
+{# ═══ HEADER: inject sidebar + topbar ABOVE Django's #container ════════════ #}
+{% block header %}
+<!-- Sidebar Overlay (mobile) -->
+<div id="sidebar-overlay" class="hidden lg:hidden"></div>
+
+<!-- ═══ SIDEBAR ════════════════════════════════════════════════════════════ -->
+<nav id="sidebar" aria-label="Sidebar">
+  <!-- Brand -->
+  <a href="{% url 'admin:index' %}" class="sidebar-brand">
+    <div class="sidebar-brand-logo">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+      </svg>
+    </div>
+    <span class="sidebar-brand-name">AdminPanel</span>
+    <span class="sidebar-brand-badge">v1</span>
+  </a>
+
+  <!-- Nav -->
+  <div class="sidebar-scroll">
+
+    <!-- Core -->
+    <div class="sidebar-group">
+      <span class="sidebar-group-heading">Core</span>
+
+      <a href="{% url 'admin:index' %}" class="sidebar-nav-item {% if request.path == '/admin/' %}active{% endif %}">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+          <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+        </svg>
+        <span class="sidebar-label">Dashboard</span>
+      </a>
+
+      {% if perms.auth %}
+      <button class="sidebar-nav-item" data-submenu="sub-auth">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+        <span class="sidebar-label">Authentication</span>
+        <svg class="submenu-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+      <div id="sub-auth" class="sidebar-submenu hidden">
+        {% if perms.auth.view_user %}
+        <a href="{% url 'admin:auth_user_changelist' %}" class="sidebar-nav-item {% if 'auth/user' in request.path %}active{% endif %}">
+          <span class="sidebar-label">Users</span>
+        </a>
+        {% endif %}
+        {% if perms.auth.view_group %}
+        <a href="{% url 'admin:auth_group_changelist' %}" class="sidebar-nav-item {% if 'auth/group' in request.path %}active{% endif %}">
+          <span class="sidebar-label">Groups</span>
+        </a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- App Models (dynamic) -->
+    {% for app in available_apps %}
+    {% if app.app_label != 'auth' %}
+    <div class="sidebar-group">
+      <span class="sidebar-group-heading">{{ app.name }}</span>
+      {% for model in app.models %}
+      {% if model.admin_url %}
+      <a href="{{ model.admin_url }}" class="sidebar-nav-item {% if model.admin_url in request.path %}active{% endif %}">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+        </svg>
+        <span class="sidebar-label">{{ model.name }}</span>
+      </a>
+      {% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endfor %}
+
+    <!-- Settings -->
+    <div class="sidebar-group">
+      <span class="sidebar-group-heading">Settings</span>
+      {% if user.is_superuser %}
+      <a href="{% url 'admin:password_change' %}" class="sidebar-nav-item {% if 'password_change' in request.path %}active{% endif %}">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+        </svg>
+        <span class="sidebar-label">Change Password</span>
+      </a>
+      {% endif %}
+      <a href="{% url 'admin:logout' %}" class="sidebar-nav-item danger">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+        </svg>
+        <span class="sidebar-label">Sign Out</span>
+      </a>
+    </div>
+
+  </div>
+
+  <!-- Sidebar Footer -->
+  <div class="sidebar-footer">
+    <div class="sidebar-nav-item" style="gap:0.625rem;cursor:default;">
+      <div class="user-avatar" style="width:28px;height:28px;font-size:0.7rem;flex-shrink:0;">
+        {{ user.get_short_name|first|upper|default:user.username|first|upper }}
+      </div>
+      <div class="sidebar-label" style="min-width:0;">
+        <div style="font-size:0.8rem;font-weight:600;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+          {{ user.get_full_name|default:user.username }}
+        </div>
+        <div style="font-size:0.7rem;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+          {{ user.email|default:"Administrator" }}
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══ MAIN CONTENT WRAPPER ════════════════════════════════════════════════ -->
+<div id="main-content">
+
+  <!-- ── Top Bar ─────────────────────────────────────────────────────────── -->
+  <header id="topbar">
+    <button onclick="AdminPanel.Sidebar.toggle()" class="topbar-icon-btn border-0" aria-label="Toggle sidebar">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+        <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+    </button>
+
+    <div class="topbar-search">
+      <svg class="search-icon" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" placeholder="Search..." onclick="AdminPanel.Search.open()" readonly aria-label="Open search">
+      <span class="search-kbd">⌘K</span>
+    </div>
+
+    <div style="flex:1"></div>
+
+    <!-- Notifications -->
+    <div style="position:relative">
+      <button id="notifications-btn" onclick="AdminPanel.Notifications.toggle()" class="topbar-icon-btn" aria-label="Notifications">
+        <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <span class="notif-badge"></span>
+      </button>
+      <div id="notifications-panel" class="ap-dropdown hidden" style="min-width:320px;max-width:340px;">
+        <div class="ap-dropdown-header" style="display:flex;align-items:center;justify-content:space-between;">
+          <span>Notifications</span>
+          <button class="btn btn-xs btn-ghost" style="padding:0.125rem 0.5rem;font-size:0.7rem;text-transform:none;letter-spacing:0;">Mark all read</button>
+        </div>
+        <div style="max-height:340px;overflow-y:auto;">
+          <div class="notif-item unread">
+            <div class="notif-dot"></div>
+            <div class="notif-content"><p>New user registered</p><span>2 minutes ago</span></div>
+          </div>
+          <div class="notif-item unread">
+            <div class="notif-dot"></div>
+            <div class="notif-content"><p>Database backup completed</p><span>1 hour ago</span></div>
+          </div>
+          <div class="notif-item">
+            <div class="notif-dot" style="background:var(--ap-muted)"></div>
+            <div class="notif-content"><p>System update available</p><span>Yesterday</span></div>
+          </div>
+        </div>
+        <div style="padding:0.625rem 1rem;border-top:1px solid var(--ap-border);">
+          <a href="#" class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;">View all notifications</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-divider"></div>
+
+    <!-- Theme Toggle -->
+    <button onclick="AdminPanel.Theme.toggle()" id="theme-toggle" class="topbar-icon-btn" aria-label="Toggle theme">
+      <svg class="icon-sun w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+        <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+      </svg>
+      <svg class="icon-moon hidden w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+    </button>
+
+    <!-- User Menu -->
+    <div style="position:relative;">
+      <button id="user-menu-btn" onclick="AdminPanel.UserMenu.toggle()" class="user-avatar-btn" aria-label="User menu">
+        <div class="user-avatar">{{ user.get_short_name|first|upper|default:user.username|first|upper }}</div>
+        <span class="user-name">{{ user.get_short_name|default:user.username }}</span>
+        <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" style="color:var(--ap-muted)">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+      <div id="user-menu" class="ap-dropdown hidden">
+        <div style="padding:0.875rem 1rem;border-bottom:1px solid var(--ap-border);">
+          <div style="font-weight:600;font-size:0.845rem;color:var(--ap-text);">{{ user.get_full_name|default:user.username }}</div>
+          <div style="font-size:0.775rem;color:var(--ap-muted);">{{ user.email|default:"admin@example.com" }}</div>
+        </div>
+        <a href="{% url 'admin:password_change' %}" class="ap-dropdown-item">
+          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+          Change Password
+        </a>
+        <div class="ap-dropdown-divider"></div>
+        <a href="{% url 'admin:logout' %}" class="ap-dropdown-item danger">
+          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+          </svg>
+          Sign Out
+        </a>
+      </div>
+    </div>
+  </header>
+{% endblock %}
+
+{# ═══ CONTENT: wrap Django's content in our page container ════════════════ #}
+{% block content %}
+  <!-- ── Django Messages ──────────────────────────────────────────────────── -->
+  {% if messages %}
+  <div style="padding:1rem 1.5rem 0;">
+    {% for message in messages %}
+    <div class="django-message {{ message.tags }}">
+      <span>{{ message }}</span>
+      <button class="close-msg" style="background:none;border:none;cursor:pointer;padding:0;color:inherit;opacity:0.6;" aria-label="Close">
+        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <main class="ap-page">
+    {% block content_inner %}{% endblock %}
+  </main>
+{% endblock %}
+
+{# ═══ FOOTER ════════════════════════════════════════════════════════════════ #}
+{% block footer %}
+  </div><!-- /#main-content -->
+
+  <!-- ═══ SEARCH MODAL ══════════════════════════════════════════════════════ -->
+  <div id="search-modal" class="ap-modal-backdrop hidden" aria-modal="true">
+    <div class="ap-modal" style="max-width:540px;">
+      <div style="padding:0.875rem 1rem;display:flex;align-items:center;gap:0.75rem;border-bottom:1px solid var(--ap-border);">
+        <svg width="16" height="16" fill="none" stroke="var(--ap-muted)" viewBox="0 0 24 24" stroke-width="2" style="flex-shrink:0">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input id="search-input" type="text" placeholder="Search across all models…"
+               style="flex:1;background:transparent;border:none;outline:none;font-size:0.93rem;color:var(--ap-text);" autocomplete="off">
+        <button onclick="AdminPanel.Search.close()" style="background:none;border:none;cursor:pointer;padding:0;color:var(--ap-muted);">
+          <kbd style="font-size:0.7rem;background:var(--ap-border);padding:2px 6px;border-radius:4px;font-family:monospace;">ESC</kbd>
+        </button>
+      </div>
+      <div style="padding:0.75rem;max-height:400px;overflow-y:auto;">
+        {% for app in available_apps %}
+        {% for model in app.models %}
+        {% if model.admin_url %}
+        <a href="{{ model.admin_url }}" class="ap-dropdown-item" style="border-radius:8px;margin-bottom:2px;" onclick="AdminPanel.Search.close()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" style="color:var(--ap-muted)">
+            <path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+          </svg>
+          <span>{{ model.name }}</span>
+          <span style="margin-left:auto;font-size:0.72rem;color:var(--ap-muted);">{{ app.name }}</span>
+        </a>
+        {% endif %}
+        {% endfor %}
+        {% endfor %}
+      </div>
+      <div style="padding:0.625rem 1rem;border-top:1px solid var(--ap-border);display:flex;gap:1rem;font-size:0.75rem;color:var(--ap-muted);">
+        <span><kbd style="background:var(--ap-border);border-radius:4px;padding:1px 5px;font-family:monospace;">↑↓</kbd> Navigate</span>
+        <span><kbd style="background:var(--ap-border);border-radius:4px;padding:1px 5px;font-family:monospace;">↵</kbd> Select</span>
+        <span><kbd style="background:var(--ap-border);border-radius:4px;padding:1px 5px;font-family:monospace;">ESC</kbd> Close</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ DELETE CONFIRM MODAL ══════════════════════════════════════════════ -->
+  <div id="delete-confirm-modal" class="ap-modal-backdrop hidden">
+    <div class="ap-modal" style="max-width:400px;">
+      <div class="ap-modal-header">
+        <h3 class="ap-modal-title">Confirm Delete</h3>
+        <button onclick="AdminPanel.DeleteConfirm.cancel()" style="background:none;border:none;cursor:pointer;color:var(--ap-muted);">
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="ap-modal-body">
+        <div style="display:flex;gap:1rem;align-items:flex-start;">
+          <div style="width:44px;height:44px;border-radius:10px;background:rgba(239,68,68,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="22" height="22" fill="none" stroke="var(--ap-danger)" viewBox="0 0 24 24" stroke-width="2">
+              <path d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            </svg>
+          </div>
+          <div>
+            <p style="font-weight:600;color:var(--ap-text);margin:0 0 0.35rem;">Are you sure?</p>
+            <p style="font-size:0.845rem;color:var(--ap-muted);margin:0;">This action cannot be undone. The selected item will be permanently deleted.</p>
+          </div>
+        </div>
+      </div>
+      <div class="ap-modal-footer">
+        <button onclick="AdminPanel.DeleteConfirm.cancel()" class="btn btn-secondary">Cancel</button>
+        <button onclick="AdminPanel.DeleteConfirm.confirm()" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{% static 'js/main.js' %}"></script>
+{% endblock %}
+
+{# ═══ EXTRABODY: close #main-content footer bar ════════════════════════════ #}
+{% block extrabody %}
+  <footer style="padding:1rem 1.5rem;border-top:1px solid var(--ap-border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;background:var(--ap-surface);">
+    <span style="font-size:0.775rem;color:var(--ap-muted);">
+      AdminPanel &copy; {% now "Y" %} &middot; Powered by Django
+    </span>
+    <span style="font-size:0.775rem;color:var(--ap-muted);">
+      {% trans "Documentation" %} &middot; Support
+    </span>
+  </footer>
+{% endblock %}
